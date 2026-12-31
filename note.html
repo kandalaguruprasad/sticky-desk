@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --c:#FFD95A; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; height:100%; background:transparent; overflow:hidden; user-select:none; font-family:'Ink Free','Segoe Print','Segoe UI',cursive; }
+  #note { position:absolute; inset:8px; display:flex; flex-direction:column; border-radius:3px 3px 14px 3px;
+    background: linear-gradient(180deg, color-mix(in srgb,var(--c) 82%, white) 0, var(--c) 28px, color-mix(in srgb,var(--c) 90%, white) 100%);
+    box-shadow: 0 6px 14px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); color:#222; }
+  #bar { height:32px; flex:none; display:flex; align-items:center; padding:0 6px; -webkit-app-region:drag; background:rgba(0,0,0,.06); }
+  #bar .sp { flex:1; }
+  button { -webkit-app-region:no-drag; border:0; background:transparent; width:26px; height:26px; border-radius:6px; cursor:pointer; font-size:15px; color:#222; opacity:.7; }
+  button:hover { background:rgba(0,0,0,.12); opacity:1; }
+  body.locked #bar { -webkit-app-region:no-drag; }
+  body.locked #grip { display:none; }
+  #pin.on { opacity:1; transform:rotate(0); } #pin { transform:rotate(45deg); }
+  #ed { flex:1; padding:6px 14px 18px; outline:none; overflow:auto; font-size:20px; line-height:1.35; user-select:text; word-break:break-word; }
+  #ed::-webkit-scrollbar { width:6px; } #ed::-webkit-scrollbar-thumb { background:rgba(0,0,0,.25); border-radius:3px; }
+  #ed.empty > div:first-child::before { content:'Write something…'; opacity:.4; }
+  #ed h1 { font-size:27px; font-weight:700; margin:0 0 6px; line-height:1.15; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; }
+  #ed b, #ed strong { font-weight:800; }
+  #ed ul { margin:4px 0; padding-left:22px; }
+  #ed input[type=checkbox] { width:16px; height:16px; margin:0 8px 0 0; vertical-align:-2px; accent-color:#222; cursor:pointer; }
+  #ed div.todo.done { text-decoration:line-through; opacity:.6; }
+  #ed div { min-height:1.35em; }
+  button.on:not(#pin) { background:rgba(0,0,0,.28); opacity:1; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.45); }
+  button.dis { opacity:.25; cursor:default; }
+  #menu .row.on { background:#ddd; font-weight:600; }
+  #grip { position:absolute; right:0; bottom:0; width:18px; height:18px; cursor:nwse-resize;
+    background:linear-gradient(135deg, transparent 55%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.35) 62%, transparent 62%, transparent 75%, rgba(0,0,0,.35) 75%, rgba(0,0,0,.35) 82%, transparent 82%); }
+  #menu { display:none; position:absolute; top:34px; right:6px; z-index:5; background:#fff; border-radius:10px; padding:8px; box-shadow:0 6px 20px rgba(0,0,0,.4); font:13px 'Segoe UI',sans-serif; width:176px; }
+  #menu.open { display:block; }
+  #sw { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
+  .s { width:26px; height:26px; border-radius:50%; border:2px solid rgba(0,0,0,.15); cursor:pointer; }
+  .s:hover { border-color:#000; }
+  #menu .row { display:flex; align-items:center; gap:6px; padding:6px 4px; border-radius:6px; cursor:pointer; }
+  #menu .row:hover { background:#eee; }
+  #custom { width:26px; height:26px; padding:0; border:0; background:none; cursor:pointer; }
+</style></head>
+<body>
+<div id="note">
+  <div id="bar">
+    <button id="pin" title="Lock position and size (notes always stay on the desktop)">📌</button>
+    <button id="bBold" title="Bold (Ctrl+B)" style="font-family:'Segoe UI';font-weight:800">B</button>
+    <button id="bTitle" title="Title (toggle)" style="font-family:'Segoe UI';font-weight:700;text-decoration:underline">T</button>
+    <div class="sp"></div>
+    <button id="more" title="Menu">···</button>
+    <button id="close" title="Delete note">✕</button>
+  </div>
+  <div id="menu">
+    <div id="sw"></div>
+    <div class="row"><span>Custom color</span><input type="color" id="custom"></div>
+    <div class="row" id="mBold"><b>B</b>&nbsp;Bold</div>
+    <div class="row" id="mTitle">T&nbsp;Title</div>
+    <div class="row" id="mCheck">☐ Add checkbox</div>
+    <div class="row" id="mBullet">• Bullet list</div>
+    <div class="row" id="mNew">＋ New note</div>
+  </div>
+  <div id="ed" contenteditable="true" spellcheck="false"></div>
+  <div id="grip"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const ed = $('ed');
+let t;
+const saveHtml = () => { clearTimeout(t); t = setTimeout(() => api.update({ html: ed.innerHTML }), 250); };
+const setColor = (c) => { document.documentElement.style.setProperty('--c', c); api.update({ color: c }); };
+
+api.getNote().then((n) => {
+  document.documentElement.style.setProperty('--c', n.color);
+  ed.innerHTML = n.html || ''; normalize(); refreshEmpty();
+  $('pin').classList.toggle('on', !!n.pinned); document.body.classList.toggle('locked', !!n.pinned);
+  $('custom').value = /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : '#ffd95a';
+  n.colors.forEach((c) => {
+    const d = document.createElement('div'); d.className = 's'; d.style.background = c;
+    d.onclick = () => { setColor(c); $('custom').value = c; }; $('sw').appendChild(d);
+  });
+});
+
+
+document.execCommand('defaultParagraphSeparator', false, 'div');
+const BLOCK = /^(DIV|H1|UL|OL|P)$/;
+const topOf = (n) => { while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+const hasText = (el) => el.textContent.replace(/​/g, '').trim() !== '';
+
+// Make sure every line is a block (also upgrades notes saved by older versions).
+function normalize() {
+  let cur = null;
+  [...ed.childNodes].forEach((n) => {
+    if (n.nodeType === 1 && BLOCK.test(n.tagName)) { cur = null; return; }
+    if (!cur) { cur = document.createElement('div'); ed.insertBefore(cur, n); }
+    cur.appendChild(n);
+  });
+  ed.querySelectorAll(':scope > div').forEach((d) => {
+    const first = d.firstChild;
+    if (first && first.nodeType === 1 && first.type === 'checkbox') {
+      d.classList.add('todo'); d.classList.toggle('done', first.checked);
+      first.toggleAttribute('checked', first.checked);
+    }
+  });
+  // old versions put a <span> after the checkbox; unwrap it
+  ed.querySelectorAll('.todo > span').forEach((sp) => { while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp); sp.remove(); });
+  if (!ed.firstChild) ed.innerHTML = '<div><br></div>';
+}
+function refreshEmpty() { ed.classList.toggle('empty', !hasText(ed) && !ed.querySelector('input,ul,ol') && ed.children.length <= 1); }
+
+// ---- selection kept as (line, character offset) so we can rebuild elements safely ----
+function pt(node, off) {
+  const blk = topOf(node); const r = document.createRange(); r.selectNodeContents(blk); r.setEnd(node, off);
+  return { i: [...ed.children].indexOf(blk), o: r.toString().length };
+}
+function saveSel() {
+  const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode) || s.anchorNode === ed) return null;
+  return { a: pt(s.anchorNode, s.anchorOffset), f: pt(s.focusNode, s.focusOffset) };
+}
+function pointAt(p) {
+  const blk = ed.children[Math.max(0, Math.min(p.i, ed.children.length - 1))];
+  const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT); let acc = 0, last = null;
+  while (w.nextNode()) { const t = w.currentNode; last = t; if (acc + t.length >= p.o) return [t, p.o - acc]; acc += t.length; }
+  if (last) return [last, last.length];
+  const inp = blk.querySelector(':scope > input');
+  return [blk, inp ? [...blk.childNodes].indexOf(inp) + 1 : 0];
+}
+function restoreSel(o) {
+  if (!o) return; const s = getSelection(); const [an, ao] = pointAt(o.a), [fn, fo] = pointAt(o.f);
+  s.setBaseAndExtent(an, ao, fn, fo);
+}
+
+let lastRange = null;
+document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) lastRange = s.getRangeAt(0).cloneRange(); });
+function ensureBlock() {
+  if (!ed.firstChild) ed.innerHTML = '<div><br></div>';
+  const s = getSelection();
+  if ((!s.rangeCount || !ed.contains(s.anchorNode)) && lastRange && ed.contains(lastRange.startContainer)) { s.removeAllRanges(); s.addRange(lastRange); }
+  if (!s.rangeCount || !ed.contains(s.anchorNode) || s.anchorNode === ed) {
+    const r = document.createRange(); r.setStart(ed.firstChild, 0); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+  }
+}
+function selectedBlocks() {
+  const s = getSelection(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return [];
+  const r = s.getRangeAt(0);
+  const pick = (node, off, end) => node === ed ? (ed.childNodes[end ? Math.max(0, off - 1) : off] || ed.lastChild) : topOf(node);
+  const a = pick(r.startContainer, r.startOffset, false), b = pick(r.endContainer, r.endOffset, true);
+  const out = []; for (let n = a; n; n = n.nextSibling) { out.push(n); if (n === b) break; }
+  return out;
+}
+function retag(block, tag) {
+  const el = document.createElement(tag);
+  while (block.firstChild) el.appendChild(block.firstChild);
+  block.replaceWith(el); return el;
+}
+
+// ---- Title ----
+function toggleTitle() {
+  ed.focus(); ensureBlock();
+  const bs = selectedBlocks().filter((b) => b.tagName === 'DIV' || b.tagName === 'H1'); if (!bs.length) return;
+  const makeNormal = bs.every((b) => b.tagName === 'H1');
+  const o = saveSel();
+  bs.forEach((b) => {
+    if (makeNormal) retag(b, 'div');
+    else {
+      if (b.classList.contains('todo')) { b.querySelector('input')?.remove(); b.classList.remove('todo', 'done'); }
+      b.querySelectorAll('b,strong').forEach((x) => { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); });
+      retag(b, 'h1');
+    }
+  });
+  restoreSel(o); afterChange();
+}
+// ---- Bold ----
+const inTitle = () => selectedBlocks().some((b) => b.tagName === 'H1');
+function toggleBold() {
+  ed.focus(); ensureBlock(); if (inTitle()) return;
+  document.execCommand('bold'); afterChange();
+}
+// ---- Checkbox ----
+function mkCheck() { const i = document.createElement('input'); i.type = 'checkbox'; return i; }
+function toggleTodo() {
+  ed.focus(); ensureBlock();
+  const bs = selectedBlocks().filter((b) => b.tagName === 'DIV' || b.tagName === 'H1'); if (!bs.length) return;
+  const remove = bs.every((b) => b.classList.contains('todo'));
+  const o = saveSel();
+  bs.forEach((b0) => {
+    let b = b0.tagName === 'H1' ? retag(b0, 'div') : b0;
+    if (remove) { b.querySelector(':scope > input')?.remove(); b.classList.remove('todo', 'done'); }
+    else if (!b.classList.contains('todo')) { b.classList.add('todo'); b.insertBefore(mkCheck(), b.firstChild); }
+    if (hasText(b)) b.querySelectorAll(':scope > br').forEach((x) => x.remove());
+    if (!b.getAttribute('class')) b.removeAttribute('class');
+  });
+  restoreSel(o);
+  afterChange();
+}
+// ---- Bullets ----
+function toggleBullet() { ed.focus(); ensureBlock(); document.execCommand('insertUnorderedList'); afterChange(); }
+
+// ---- button state (active / inactive) ----
+function updateState() {
+  const sel = getSelection(); const live = sel.rangeCount && ed.contains(sel.anchorNode);
+  const title = live && selectedBlocks().length && selectedBlocks().filter((b) => b.tagName === 'DIV' || b.tagName === 'H1').every((b) => b.tagName === 'H1') && selectedBlocks().some((b) => b.tagName === 'H1');
+  const bold = live && !inTitle() && document.queryCommandState('bold');
+  const todo = live && selectedBlocks().length && selectedBlocks().every((b) => b.classList && b.classList.contains('todo'));
+  const list = live && document.queryCommandState('insertUnorderedList');
+  [['bTitle', title], ['mTitle', title], ['bBold', bold], ['mBold', bold], ['mCheck', todo], ['mBullet', list]].forEach(([id, on]) => $(id).classList.toggle('on', !!on));
+  [$('bBold'), $('mBold')].forEach((x) => x.classList.toggle('dis', !!(live && inTitle())));
+}
+function afterChange() { refreshEmpty(); saveHtml(); updateState(); }
+
+document.addEventListener('selectionchange', updateState);
+window.addEventListener('blur', () => { clearTimeout(t); api.update({ html: ed.innerHTML }); }); // flush on focus loss
+window.addEventListener('pagehide', () => api.update({ html: ed.innerHTML }));
+ed.addEventListener('focus', () => { normalize(); ensureBlock(); updateState(); });
+ed.addEventListener('input', () => { refreshEmpty(); saveHtml(); });
+ed.addEventListener('change', (e) => {
+  if (e.target.type === 'checkbox') {
+    e.target.toggleAttribute('checked', e.target.checked);
+    e.target.parentNode.classList.toggle('done', e.target.checked); saveHtml();
+  }
+});
+
+// Enter: continue / leave checkbox lines; a new line after a title is a normal line.
+ed.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    const s = getSelection(); if (!s.rangeCount) return;
+    const blk = topOf(s.anchorNode);
+    if (blk && blk.classList && blk.classList.contains('todo') && !hasText(blk)) { // empty checkbox line -> leave the list
+      e.preventDefault();
+      blk.querySelector(':scope > input')?.remove(); blk.classList.remove('todo', 'done'); blk.removeAttribute('class');
+      if (!blk.firstChild) blk.innerHTML = '<br>';
+      const r = document.createRange(); r.setStart(blk, 0); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+      afterChange(); return;
+    }
+    setTimeout(() => {
+      const s2 = getSelection(); if (!s2.rangeCount) return;
+      const nb = topOf(s2.anchorNode); if (!nb || nb === blk) return;
+      if (nb.classList && nb.classList.contains('todo') && !nb.querySelector(':scope > input')) {
+        const i = mkCheck(); nb.insertBefore(i, nb.firstChild);
+        const r = document.createRange(); r.setStartAfter(i); r.collapse(true); s2.removeAllRanges(); s2.addRange(r);
+      }
+      if (nb.classList) { nb.classList.remove('done'); if (!nb.getAttribute('class')) nb.removeAttribute('class'); }
+      if (blk && blk.tagName === 'H1' && nb.tagName === 'H1' && !hasText(nb)) retag(nb, 'div');
+      refreshEmpty(); saveHtml(); updateState();
+    }, 0);
+  }
+});
+
+['bBold', 'bTitle', 'more', 'menu'].forEach((id) => $(id).addEventListener('mousedown', (e) => { if (e.target.id !== 'custom') e.preventDefault(); }));
+const closeMenu = () => $('menu').classList.remove('open');
+$('bBold').onclick = toggleBold; $('bTitle').onclick = toggleTitle;
+$('mBold').onclick = () => { closeMenu(); toggleBold(); };
+$('mTitle').onclick = () => { closeMenu(); toggleTitle(); };
+$('mCheck').onclick = () => { closeMenu(); toggleTodo(); };
+$('mBullet').onclick = () => { closeMenu(); toggleBullet(); };
+$('mNew').onclick = () => { closeMenu(); api.newNote(); };
+$('custom').addEventListener('input', (e) => setColor(e.target.value));
+$('more').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('open'); };
+document.addEventListener('mousedown', (e) => { if (!$('menu').contains(e.target) && e.target !== $('more')) closeMenu(); });
+$('pin').onclick = async () => { const on = await api.togglePin(); $('pin').classList.toggle('on', on); document.body.classList.toggle('locked', on); };
+$('close').onclick = async () => { if (!ed.innerText.trim() || await api.confirmDelete()) api.remove(); };
+
+// custom resize grip
+$('grip').addEventListener('mousedown', async (e) => {
+  e.preventDefault();
+  const [w0, h0] = await api.size(); const x0 = e.screenX, y0 = e.screenY;
+  const move = (m) => api.resize(w0 + m.screenX - x0, h0 + m.screenY - y0);
+  const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+});
+</script></body></html>

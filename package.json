@@ -1,0 +1,18 @@
+{
+  "name": "sticky-desk",
+  "version": "1.0.0",
+  "description": "Desktop sticky notes that live on your wallpaper",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/check.test.js",
+    "build": "npx @electron/packager . StickyDesk --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/(dist|test|docs)\""
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "license": "MIT"
+}
