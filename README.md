@@ -6,9 +6,9 @@
 
 <p align="center">Colourful sticky notes and a 90-day countdown that live on your Windows desktop, behind your other apps.</p>
 
-![Three sticky notes and the 90-day widget](docs/desk.png)
+![Sticky notes and the 90-day widget on a Windows desktop](docs/desk.png)
 
-<sub>Pictures are made from the real app screens with made-up example data.</sub>
+<sub>Pictures are made from the real app screens with made-up example data. The desktop around them is a drawing.</sub>
 
 ## What it does
 - Sticky notes with colours, bold, titles, checkboxes and bullet lists
@@ -16,6 +16,16 @@
 - Move and resize them like widgets; 📌 locks a note in place
 - A 90-day widget with a countdown, three phases, today's plan and a calendar
 - Saves automatically and can start with Windows (tray menu)
+
+## Screenshots
+
+**Notes** with checkboxes, lists and the colour menu
+
+![Three notes, one with the colour menu open](docs/notes.png)
+
+**90-day widget**: countdown and today's plan, then the calendar
+
+![The widget showing today and the calendar](docs/widget.png)
 
 ## How it works
 ```mermaid
