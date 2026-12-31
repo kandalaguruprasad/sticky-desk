@@ -35,7 +35,7 @@
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[Start the app] --> B[Read notes.json]
   B --> C[Open one small window per note]
   C --> D[Keep the windows behind other apps]
