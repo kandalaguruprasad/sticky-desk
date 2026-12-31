@@ -1,18 +1,31 @@
 {
   "name": "sticky-desk",
-  "version": "1.0.0",
-  "description": "Desktop sticky notes that live on your wallpaper",
+  "version": "1.0.1",
+  "description": "Sticky notes and a 90-day countdown that live on the Windows desktop",
   "main": "main.js",
   "scripts": {
+    "setup": "npm install && node node_modules/electron/install.js",
     "start": "electron .",
     "test": "node test/check.test.js",
-    "build": "npx @electron/packager . StickyDesk --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/(dist|test|docs)\""
+    "test:app": "electron test/app.test.js",
+    "build": "electron-packager . \"StickyDesk\" --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/sticky-desk.ico --ignore=\"^/(dist|test|docs|android|\\.github)\""
   },
   "dependencies": {
     "koffi": "^2.9.0"
   },
   "devDependencies": {
-    "electron": "^33.0.0"
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kandalaguruprasad/sticky-desk.git"
+  },
+  "overrides": {
+    "glob": "^15.0.20"
+  }
 }

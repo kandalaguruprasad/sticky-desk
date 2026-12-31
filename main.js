@@ -5,6 +5,12 @@ const fs = require('fs');
 // Only one copy may run. A second launch must exit at once and must not run any startup code.
 if (!app.requestSingleInstanceLock()) { app.exit(0); return; }
 
+// The windows only ever show the app's own files: no other page may open in them.
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-navigate', (e) => e.preventDefault());
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+});
+
 // --- Native: push a window to the bottom of the z-order (wallpaper layer) ---
 let sendToBottomNative = null;
 try {
@@ -56,7 +62,9 @@ function sink(win, note) {
 // --- diagnostics: a small log next to notes.json, so a missing note can always be explained ---
 let quitting = false;
 function log(msg) {
-  try { fs.appendFileSync(path.join(app.getPath('userData'), 'sticky.log'), new Date().toISOString() + ' ' + msg + '\n'); } catch {}
+  const file = path.join(app.getPath('userData'), 'sticky.log');
+  try { if (fs.statSync(file).size > 1e6) fs.renameSync(file, file + '.old'); } catch {} // keep it small
+  try { fs.appendFileSync(file, new Date().toISOString() + ' ' + msg + '\n'); } catch {}
 }
 process.on('uncaughtException', (e) => log('UNCAUGHT ' + (e && e.stack || e)));
 process.on('unhandledRejection', (e) => log('UNHANDLED ' + (e && e.stack || e)));
@@ -162,14 +170,12 @@ function addRoadmap() {
   store.notes.push(note); save(); createNoteWindow(note);
 }
 
-function makeTrayIcon() {
-  const s = 16, buf = Buffer.alloc(s * s * 4);
-  for (let i = 0; i < s * s; i++) { buf[i * 4] = 0x5A; buf[i * 4 + 1] = 0xD9; buf[i * 4 + 2] = 0xFF; buf[i * 4 + 3] = 255; } // BGRA yellow
-  return nativeImage.createFromBitmap(buf, { width: s, height: s });
-}
+// Windows only says "on" when it is asked with the same arguments the entry was made with.
+const LOGIN = { args: ['--login'] };
+const startsWithWindows = () => app.getLoginItemSettings(LOGIN).openAtLogin;
 
 function buildTray() {
-  tray = new Tray(makeTrayIcon());
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'sticky-desk.ico')));
   tray.setToolTip('Sticky Desk');
   const menu = () => Menu.buildFromTemplate([
     { label: 'New note', click: newNote },
@@ -179,8 +185,8 @@ function buildTray() {
     { type: 'separator' },
     {
       label: 'Start with Windows', type: 'checkbox',
-      checked: app.getLoginItemSettings().openAtLogin,
-      click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked }),
+      checked: startsWithWindows(),
+      click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked, ...LOGIN }),
     },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; saveNow(); app.quit(); } },
@@ -248,7 +254,8 @@ app.whenReady().then(async () => {
     powerMonitor.on('resume', () => setTimeout(() => { ensureWindows(); fixPositions(); }, 2000));
     powerMonitor.on('shutdown', saveNow);
   });
-  step('login item', () => { if (app.getLoginItemSettings().openAtLogin) app.setLoginItemSettings({ openAtLogin: true, args: ['--login'] }); });
+  // Version 1.0.0 could leave an entry without "--login": renew it.
+  step('login item', () => { if (app.getLoginItemSettings().openAtLogin) app.setLoginItemSettings({ openAtLogin: true, ...LOGIN }); });
 });
 app.on('window-all-closed', (e) => e.preventDefault()); // stay alive in tray
 app.on('before-quit', () => { quitting = true; saveNow(); });
