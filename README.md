@@ -119,7 +119,7 @@ Made with [Electron](https://www.electronjs.org) and [Koffi](https://koffi.dev),
 
 ## Built with AI
 
-I am a programmer, and I built this project with **Claude**, Anthropic's AI, to get from idea to finished app faster. It shows how I use AI to build and ship a complete application.
+I'm a [Frontend Product Engineer](https://mrkgp.com). I built this project with **Claude**, Anthropic's AI, to get from idea to finished app faster. It shows how I use AI to build and ship a complete application.
 
 - **My part:** the idea, what it should do, how it should look, trying it out, and deciding what had to change.
 - **Claude's part:** writing the code for this version, the tests, this page and the pictures under my direction.
