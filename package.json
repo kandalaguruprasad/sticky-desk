@@ -1,7 +1,7 @@
 {
   "name": "sticky-desk",
-  "version": "1.0.1",
-  "description": "Sticky notes and a 90-day countdown that live on the Windows desktop",
+  "version": "1.1.0",
+  "description": "Colourful sticky notes that live on the Windows desktop",
   "main": "main.js",
   "scripts": {
     "setup": "npm install && node node_modules/electron/install.js",

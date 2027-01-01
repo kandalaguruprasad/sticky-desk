@@ -2,7 +2,7 @@
 
 <h1 align="center">Sticky Desk</h1>
 
-<p align="center"><b>Sticky notes and a 90-day countdown that live on your Windows desktop, behind your other apps.</b></p>
+<p align="center"><b>Colourful sticky notes that live on your Windows desktop, behind your other apps.</b></p>
 
 <p align="center">
 <a href="https://github.com/kandalaguruprasad/sticky-desk/actions/workflows/build.yml"><img src="https://github.com/kandalaguruprasad/sticky-desk/actions/workflows/build.yml/badge.svg?branch=main" alt="Build"></a>
@@ -16,21 +16,19 @@
 <a href="https://github.com/kandalaguruprasad/sticky-desk/releases/latest"><b>Download</b></a> · <a href="#how-it-works">How it works</a> · <a href="#privacy">Privacy</a> · <a href="#install">Install</a> · <a href="#limits">Limits</a>
 </p>
 
-![A desktop with four coloured sticky notes and the 90-day widget](docs/desktop-with-notes.png)
+![A desktop full of coloured sticky notes: lists, rules, plans and ideas](docs/sticky-notes-desktop.png)
 
-<p align="center"><sub>The notes and the widget are the real app screens with example content. The desktop around them is a drawing.</sub></p>
+<p align="center"><sub>The notes are the real app screens with example content. The desktop around them is a drawing.</sub></p>
 
 ## What it does
 
 - **Notes on the desktop.** They stay behind your other windows and never cover your work.
 - **Simple writing tools.** Titles, bold text, checkboxes, bullet lists and nine colours, or any colour you pick.
 - **Place them like widgets.** Move and resize them. 📌 locks a note where it is.
-- **A 90-day widget.** Countdown, three phases, today's plan and a calendar where you tick off days.
+- **As many as you like.** Fill the whole desktop, one note per topic.
 - **Saves by itself.** It can also start with Windows.
 
 ![Three notes, one with the colour menu open](docs/notes-and-menu.png)
-
-![The 90-day widget: countdown and today's plan, then the calendar](docs/widget-90-days.png)
 
 ## How it works
 
@@ -89,8 +87,9 @@ npm start
 
 ## Use it
 
-- Click the note icon in the tray (next to the clock): new note, 90-day widget, show all notes, start with Windows, quit.
-- The widget shows an example plan. To use your own, run the app from source and edit `plan-data.js`. The names of the phases and weeks are at the top of `roadmap.html`.
+- Click the note icon in the tray (next to the clock): new note, show all notes, send them back to the desktop, start with Windows, quit.
+- In a note, **B** makes text bold and **T** makes a title. The **···** menu has colours, checkboxes, bullet lists and "New note".
+- Drag a note by its top bar. Resize it at the bottom right corner.
 
 ## Tests
 
@@ -99,13 +98,13 @@ npm test
 npm run test:app
 ```
 
-`npm test` checks the code and the example plan. `npm run test:app` opens the real app with a temporary folder and runs 10 checks: typing, checkboxes, saving, the widget, lost windows and more. GitHub runs both on every change and also starts the finished app. That the notes stay behind other windows is checked by hand.
+`npm test` checks that the code can be read. `npm run test:app` opens the real app with a temporary folder and runs 11 checks: typing, titles, checkboxes, colours, saving, lost windows and more. GitHub runs both on every change and also starts the finished app. That the notes stay behind other windows is checked by hand.
 
 ## Limits
 
 - Windows only.
 - No sync between computers.
-- The plan in the widget can be changed only in the code.
+- No reminders or alarms.
 
 ## Where things are
 
@@ -113,7 +112,6 @@ npm run test:app
 |---|---|
 | `main.js` | Windows, tray menu, saving |
 | `note.html` | A sticky note |
-| `roadmap.html`, `plan-data.js` | The 90-day widget and its example plan |
 | `preload.js` | The small bridge between the windows and the app |
 | `test` | Tests |
 

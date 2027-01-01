@@ -25,7 +25,7 @@ try {
 } catch (e) { console.warn('koffi unavailable, notes will not sink to the desktop layer', e.message); }
 
 const COLORS = ['#A5E56E', '#FFD95A', '#7F9BFF', '#FF8F9A', '#5ECF5E', '#FFB56B', '#2FCFF5', '#FF84EE', '#E6E6E6'];
-let dataFile, store = { notes: [] };
+let dataFile, store = { notes: [] }, others = []; // others: saved things that are not notes, kept in the file but not shown
 const wins = new Map(); // id -> BrowserWindow
 let tray;
 
@@ -39,6 +39,8 @@ function load() {
     }
   }
   if (!Array.isArray(store.notes)) store.notes = [];
+  others = store.notes.filter((n) => n.kind);
+  store.notes = store.notes.filter((n) => !n.kind);
 }
 let saveTimer;
 function save() {
@@ -48,7 +50,7 @@ function save() {
 function saveNow() {
   try {
     fs.mkdirSync(path.dirname(dataFile), { recursive: true });
-    fs.writeFileSync(dataFile + '.tmp', JSON.stringify(store, null, 2));
+    fs.writeFileSync(dataFile + '.tmp', JSON.stringify({ ...store, notes: [...store.notes, ...others] }, null, 2));
     fs.renameSync(dataFile + '.tmp', dataFile);
   } catch (e) { console.error('save failed', e); }
 }
@@ -94,7 +96,7 @@ function createNoteWindow(note) {
   if (rescue(g, store.notes.indexOf(note))) log('note ' + note.id + ': saved position is off-screen right now, showing it on the main screen and keeping the saved position');
   const win = new BrowserWindow({
     x: g.x, y: g.y, width: g.w, height: g.h,
-    minWidth: note.kind === 'roadmap' ? 400 : 180, minHeight: note.kind === 'roadmap' ? 520 : 140,
+    minWidth: 180, minHeight: 140,
     frame: false, transparent: true, hasShadow: false, resizable: false,
     skipTaskbar: true, show: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
@@ -105,7 +107,7 @@ function createNoteWindow(note) {
   wins.set(note.id, win);
   win.setMenuBarVisibility(false);
   win.setAlwaysOnTop(false);
-  win.loadFile(path.join(__dirname, note.kind === 'roadmap' ? 'roadmap.html' : 'note.html')); // absolute: Windows starts login apps from another folder
+  win.loadFile(path.join(__dirname, 'note.html')); // absolute: Windows starts login apps from another folder
   let shown = false;
   const reveal = () => { if (shown || win.isDestroyed()) return; shown = true; win.showInactive(); sink(win, note); };
   win.once('ready-to-show', reveal);
@@ -161,15 +163,6 @@ function newNote() {
   win.once('ready-to-show', () => { win.focus(); });
 }
 
-// The 90-day roadmap widget: a live countdown + phase calendar that sits on the desktop like a note.
-function addRoadmap() {
-  const existing = store.notes.find((n) => n.kind === 'roadmap');
-  if (existing) { ensureWindows(); return; }
-  const d = screen.getPrimaryDisplay().workArea;
-  const note = { id: 'roadmap', kind: 'roadmap', x: d.x + d.width - 460, y: d.y + 20, w: 440, h: Math.min(1060, d.height - 24), color: '#0e131a', html: '', pinned: false, start: new Date().toLocaleDateString('en-CA'), days: 90, done: {} };
-  store.notes.push(note); save(); createNoteWindow(note);
-}
-
 // Windows only says "on" when it is asked with the same arguments the entry was made with.
 const LOGIN = { args: ['--login'] };
 const startsWithWindows = () => app.getLoginItemSettings(LOGIN).openAtLogin;
@@ -179,7 +172,6 @@ function buildTray() {
   tray.setToolTip('Sticky Desk');
   const menu = () => Menu.buildFromTemplate([
     { label: 'New note', click: newNote },
-    { label: '90-day roadmap widget', click: addRoadmap },
     { label: 'Show all notes', click: () => { ensureWindows(); fixPositions(); wins.forEach((w) => { w.showInactive(); w.moveTop(); }); } },
     { label: 'Send all notes to desktop', click: () => wins.forEach((w) => { const n = byId(w.noteId); if (n) sink(w, n); }) },
     { type: 'separator' },
@@ -200,7 +192,7 @@ const noteOf = (e) => byId(BrowserWindow.fromWebContents(e.sender)?.noteId);
 ipcMain.handle('note:get', (e) => ({ ...noteOf(e), colors: COLORS }));
 ipcMain.on('note:update', (e, patch) => {
   const n = noteOf(e); if (!n) return;
-  for (const k of ['html', 'color', 'done', 'sound']) if (k in patch) n[k] = patch[k];
+  for (const k of ['html', 'color']) if (k in patch) n[k] = patch[k];
   save();
 });
 ipcMain.handle('note:size', (e) => BrowserWindow.fromWebContents(e.sender).getSize());
